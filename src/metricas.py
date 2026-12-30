@@ -39,3 +39,15 @@ def receita_por_mes(df: pd.DataFrame) -> pd.DataFrame:
         .sort_values("mes")
     )
 
+def receita_media_cliente(df: pd.DataFrame) -> Decimal:
+    return receita_total(df=df) / clientes_unicos(df=df)
+
+def receita_top_5_cidades(df: pd.DataFrame) -> pd.DataFrame:
+    validos = pedidos_concluidos(df)
+    df_top = (
+        validos.groupby("cidade", as_index=False)["receita"]
+        .sum()
+        .nlargest(5, "receita")
+        .sort_values("receita", ascending=False)
+    )
+    return df_top

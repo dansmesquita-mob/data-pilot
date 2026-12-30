@@ -14,7 +14,9 @@ from src.metricas import ( receita_total,
                            pedidos_concluidos,
                            produtos_vendidos,
                            taxa_cancelamento,
-                           clientes_unicos
+                           clientes_unicos,
+                           receita_media_cliente,
+                           receita_top_5_cidades
                         )
 
 
@@ -45,7 +47,15 @@ FERRAMENTAS: list[ChatFunctionToolFunctionTypedDict] = [
             "description": "Retorna a taxa de cancelamento dos pedidos, em percentual",
             "parameters": {"type":"object", "properties":{}}
         }
-     }
+     },
+     {
+        "type": "function",
+        "function": {
+            "name": "receita_top_5_cidades",
+            "description": "Retorna as 5 cidades com maior valor de receita",
+            "parameters": {"type":"object", "properties":{}}
+        }
+    }
 ]
 
 
@@ -58,11 +68,15 @@ def executar_ferramenta(nome: str, df: pd.DataFrame) -> dict[str, object]:
             "produtos_vendidos": produtos_vendidos(df),
             "clientes_unicos": clientes_unicos(df),
             "ticket_medio": float(ticket_medio(df)),
+            "receita_media_cliente": float(receita_media_cliente(df))
         },
         "receita_por_mes": lambda: {
             "receita_por_mes": receita_por_mes(df).to_dict(orient="records")
         },
         "taxa_cancelamento": lambda: {"taxa_cancelamento": taxa_cancelamento(df)},
+        "receita_top_5_cidades": lambda: {
+            "receita_top_5_cidades": receita_top_5_cidades(df).to_dict(orient="records")
+        }
     }
     ferramenta = ferramentas.get(nome)
     return ferramenta() if ferramenta else {"error": f"Ferramenta desconhecida: {nome}"}

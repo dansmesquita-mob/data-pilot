@@ -5,7 +5,9 @@ import plotly.express as px
 from src.metricas import ( receita_total, 
                        total_pedidos, 
                        ticket_medio,
-                       receita_por_mes )
+                       receita_por_mes,
+                       receita_media_cliente,
+                       receita_top_5_cidades )
 from src.llm import chamar_openrouter
 
 
@@ -63,6 +65,12 @@ def dashboard():
             border=True,
             height=132
         )
+        st.metric(
+            ":yellow-badge[:material/analytics: Receita Média Cliente]",
+            f"R$ {receita_media_cliente(df_filtrado):,.2f}",
+            border=True,
+            height=132
+        )
 
     st.space("small")
 
@@ -100,6 +108,24 @@ def dashboard():
             config={"displayModeBar": False, "scrolZoom": False}
         )
 
+    st.space("small")
+
+    figTopBar = px.bar(receita_top_5_cidades(df_filtrado), x="receita", y="cidade", orientation="h", text_auto=".2s")
+    figTopBar.update_yaxes(autorange="reversed", title=None)
+    with st.container(border=True):
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+            st.subheader(
+                ":material/show_chart: Top 5 cidades"
+            )
+            st.badge(
+                "Cidade",
+                color="blue"
+            )
+        st.plotly_chart(
+            figTopBar,
+            width="stretch",
+            config={"displayModeBar": False, "scrolZoom": False}
+        )       
 def data_chat():
     st.markdown(
         """
