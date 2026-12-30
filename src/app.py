@@ -6,22 +6,15 @@ from src.metricas import ( receita_total,
                        total_pedidos, 
                        ticket_medio,
                        receita_por_mes )
-from src.llm import (
-                        chamar_openrouter
-)
+from src.llm import chamar_openrouter
+
 
 @st.cache_data
 def carregar_dados():
     return pd.read_csv("dados_processados/vendas_limpas.csv", decimal=",", sep=";")
 
 
-def main():
-    st.set_page_config(
-        page_title="DataPilot",
-        page_icon=":material/analytics:",
-        layout="wide"
-    )
-
+def dashboard():
     df = carregar_dados()
 
     with st.sidebar:
@@ -35,9 +28,8 @@ def main():
             key="categories"
         )
 
-    df_filtrado = df[
-        df["categoria"].isin(categorias) if categorias else df
-    ]
+    df_filtrado = df[df["categoria"].isin(categorias)] if categorias else df
+    
 
     data = receita_por_mes(df_filtrado)
 
@@ -52,7 +44,7 @@ def main():
     painel_receita, painel_secundario = st.columns([1.65, 1])
     painel_receita.metric(
         ":violet-badge[:material/paid: Receita total]",
-        f"R$ {receita_total(df_filtrado):,2.f}",
+        f"R$ {receita_total(df_filtrado):,.2f}",
         border=True,
         height=200,
         chart_data=data["receita"],
@@ -60,7 +52,7 @@ def main():
     )
     with painel_secundario:
         st.metric(
-            ":blue-badge[:material/receipt-long: Pedidos]",
+            ":blue-badge[:material/receipt_long: Pedidos]",
             total_pedidos(df_filtrado),
             border=True,
             height=132
@@ -89,8 +81,8 @@ def main():
         yaxis_title=None,
     )
     fig.update_yaxes(
-        ticket_prefix="R$ ",
-        ticket_format="~s"
+        tickprefix="R$ ",
+        tickformat="~s"
     )
 
     with st.container(border=True):
@@ -118,7 +110,7 @@ def data_chat():
         """,
         unsafe_allow_html=True,
     )
-    st.title(":material/forum :violet[Converse com os dados]", anchor=False)
+    st.title(":material/forum: :violet[Converse com os dados]", anchor=False)
     st.caption("Pergunte sobre os indicadores calculados no painel.")
 
     mensagens = st.session_state.setdefault("data_chat_messages", [])
@@ -126,16 +118,34 @@ def data_chat():
         with st.chat_message(mensagem["role"], avatar=mensagem.get("avatar")):
             st.write(mensagem["content"])
 
-        if questao := st.chat_input("Faça uma pergunta sobre os dados", submit_mode="disable"):
-            mensagens.append({"role": "user", "content": questao})
-            with st.chat_message("user"):
-                st.write(questao)
+    if questao := st.chat_input("Faça uma pergunta sobre os dados", submit_mode="disable"):
+        mensagens.append({"role": "user", "content": questao})
+        with st.chat_message("user"):
+            st.write(questao)
 
-            with st.chat_message("assistant", avatar=":material/robot_2:"):
-                with st.spinner("Consultando os dados...."):
-                    resposta = chamar_openrouter(questao, carregar_dados())
-                st.write(resposta)
-            mensagens.append({"role":"assistant", "content": resposta, "avatar":":material/robot_2:"})
+        with st.chat_message("assistant", avatar=":material/robot_2:"):
+            with st.spinner("Consultando os dados...."):
+                resposta = chamar_openrouter(questao=questao, df=carregar_dados())
+            st.write(resposta)
+        mensagens.append({"role":"assistant", "content": resposta, "avatar":":material/robot_2:"})
 
 # if __name__ == "__main__":
 #     main()
+
+def main():
+    st.set_page_config(
+        page_title="DataPilot",
+        page_icon=":material/analytics:",
+        layout="wide"
+    )
+
+    pagina = st.navigation(
+        {
+            "Análise": [
+                st.Page(dashboard, title="Painel", icon=":material/bar_chart:", url_path="painel", default=True),
+                st.Page(data_chat, title="Converse com os dados", icon=":material/forum:", url_path="chat"),
+
+            ]
+        }
+    )
+    pagina.run()

@@ -3,9 +3,9 @@ import json
 from decimal import Decimal
 from typing import cast
 import pandas as pd
-from dotenv import load_dotenv
 from openrouter import OpenRouter
 from openrouter.components import ChatFunctionToolFunctionTypedDict, ChatMessagesTypedDict
+from dotenv import load_dotenv
 
 from src.metricas import ( receita_total, 
                            total_pedidos, 
@@ -72,7 +72,7 @@ def executar_agente(cliente: OpenRouter, questao: str, df: pd.DataFrame) -> str:
         {
             "role":"system",
             "content": (
-                "Você é um agente de análise de vendas. Responda em português do Brasil",
+                "Você é um agente de análise de vendas. Responda em português do Brasil"
                 "sem inventar dados. Use as ferramentas quando precisar de dados; elas são "
                 "a única fonte permitida"
             ),
@@ -117,6 +117,19 @@ def executar_agente(cliente: OpenRouter, questao: str, df: pd.DataFrame) -> str:
                 }
             )
     return "Não foi possível concluir a análise no número permitido de consultas"
+
+def chamar_openrouter(questao: str, df: pd.DataFrame):
+    _ = load_dotenv()
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    if not api_key:
+        return "Defina OPENROUTER_API_KEY para conversar com os dados"
+
+    try:
+         with OpenRouter(api_key=api_key) as cliente:
+             return executar_agente(cliente=cliente, questao=questao, df=df)
+    except Exception as exc:
+        print(exc)
+        return "Não foi possível conectar ao OpenRouter. Tente novamente."
 
 def _json_default(valor: object) -> str:
     if isinstance(valor, Decimal):
